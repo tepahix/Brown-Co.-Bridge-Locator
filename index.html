@@ -8,7 +8,7 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       background-color: #f4f6f8;
       color: #1a202c;
       display: flex;
@@ -19,22 +19,22 @@
     .card {
       background: #ffffff;
       width: 100%;
-      max-width: 420px;
-      padding: 24px;
+      max-width: 440px;
+      padding: 24px 20px;
       border-radius: 16px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-      margin-top: 20px;
+      margin-top: 12px;
     }
     h1 {
       font-size: 1.5rem;
-      margin: 0 0 8px 0;
+      margin: 0 0 6px 0;
       text-align: center;
     }
     p.subtitle {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       color: #64748b;
       text-align: center;
-      margin: 0 0 24px 0;
+      margin: 0 0 20px 0;
     }
     label {
       display: block;
@@ -45,43 +45,58 @@
     input[type="text"] {
       width: 100%;
       padding: 16px;
-      font-size: 1.25rem; /* Large font prevents mobile zoom */
+      font-size: 1.15rem; /* Prevents iOS zoom */
       border: 2px solid #cbd5e1;
       border-radius: 10px;
       outline: none;
       transition: border-color 0.2s;
       text-align: center;
-      text-transform: uppercase;
+      font-family: monospace;
     }
     input[type="text"]:focus {
       border-color: #2563eb;
     }
     #result-area {
-      margin-top: 24px;
-      text-align: center;
+      margin-top: 20px;
       min-height: 120px;
     }
     .bridge-info {
-      background: #f1f5f9;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       padding: 16px;
-      border-radius: 10px;
+      border-radius: 12px;
       margin-bottom: 16px;
     }
     .bridge-id {
-      font-size: 1.2rem;
+      font-size: 1.1rem;
       font-weight: 700;
       color: #0f172a;
-    }
-    .bridge-name {
-      font-size: 0.95rem;
-      color: #475569;
-      margin-top: 4px;
-    }
-    .coords {
-      font-size: 0.85rem;
-      color: #64748b;
-      margin-top: 6px;
+      text-align: center;
       font-family: monospace;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.95rem;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .info-row:last-child {
+      border-bottom: none;
+    }
+    .info-label {
+      color: #64748b;
+      font-weight: 500;
+    }
+    .info-value {
+      color: #0f172a;
+      font-weight: 600;
+      text-align: right;
+      max-width: 60%;
     }
     .map-btn {
       display: block;
@@ -90,11 +105,11 @@
       background-color: #2563eb;
       color: white;
       text-decoration: none;
+      text-align: center;
       font-size: 1.15rem;
       font-weight: 600;
       border-radius: 12px;
       box-shadow: 0 4px 6px rgba(37, 99, 235, 0.25);
-      transition: background-color 0.15s;
     }
     .map-btn:active {
       background-color: #1d4ed8;
@@ -102,6 +117,7 @@
     .error-msg {
       color: #dc2626;
       font-weight: 500;
+      text-align: center;
       padding: 12px;
     }
   </style>
@@ -110,49 +126,104 @@
 
   <div class="card">
     <h1>Bridge Locator</h1>
-    <p class="subtitle">Enter a bridge number to open Google Maps</p>
+    <p class="subtitle">Enter a bridge ID to view details &amp; open Google Maps</p>
 
-    <label for="bridge-input">Bridge Number</label>
-    <input type="text" id="bridge-input" placeholder="e.g. 101 or B-42" autocomplete="off">
+    <label for="bridge-input">Bridge ID Number</label>
+    <!-- inputmode="numeric" brings up the number pad on phones -->
+    <input type="text" id="bridge-input" inputmode="numeric" placeholder="e.g. 230250005407028" autocomplete="off">
 
     <div id="result-area"></div>
   </div>
 
   <script>
-    // 1. PASTE YOUR CONVERTED EXCEL DATA HERE:
-    const bridges = [
-      { id: "101", lat: 31.7093, lon: -98.9912, name: "Pecan Bayou Crossing" },
-      { id: "102", lat: 31.7250, lon: -98.9801, name: "US-377 Overpass" },
-      { id: "B-42", lat: 31.6891, lon: -99.0124, name: "County Rd 212" }
-    ];
+    // PASTE YOUR RAW EXCEL ROWS DIRECTLY BETWEEN THE BACKTICKS (`) BELOW:
+    const rawExcelData = `
+230250005407028	PECAN BAYOU SLOUGH NO.1	570	0.937	31.72970784	-98.97666134	US 67
+230250005407030	PECAN BAYOU	570	0.593	31.7320309	-98.97151283	US 67
+230250007901002	DELAWARE CREEK RELIEF	566	1.153	31.75270932	-98.91810312	US 67
+230250007901004	STEPPES CREEK	562	0.963	31.78082314	-98.85487429	US 67
+230250007901005	DRAIN	560	1.669	31.79004399	-98.8357101	US 67
+230250007901006	DRAIN	560	0.189	31.80185339	-98.81480024	US 67
+230250007901007	DRAIN	560	0.159	31.80205635	-98.81434658	US 67
+230250007901008	BLANKET CREEK TRIBUTARY	558	1.166	31.80877729	-98.79927381	US 67 NB
+230250007901009	DRAW	558	0.313	31.81696539	-98.78866365	US 67
+230250007901029	DELAWARE CRK	566	1.24	31.75224194	-98.91946126	US 67
+230250007901030	DRAW	564	0.356	31.77143903	-98.875922	US 67
+230250007901035	BLANKET CREEK TRIBUTAR	558	1.161	31.8088716	-98.79933556	US 67 SB
+230250007901037	BLANKET CREEK	556	1.467	31.82755347	-98.78186605	US 67 NB
+230250007901038	BLANKET CREEK	556	1.472	31.82762577	-98.78210568	US 67 SB
+`;
+
+    // Parse the tab-separated Excel data automatically
+    const bridges = rawExcelData
+      .trim()
+      .split(/\r?\n/)
+      .map(line => {
+        const cols = line.split('\t').map(item => item.trim());
+        if (cols.length < 6) return null; // Skip blank or incomplete lines
+        return {
+          id: cols[0],
+          feature: cols[1] || '—',
+          marker: cols[2] || '—',
+          displacement: cols[3] || '—',
+          lat: cols[4],
+          lon: cols[5],
+          highway: cols[6] || '—'
+        };
+      })
+      .filter(Boolean);
+
+    // Helper to build the best direct-to-app Google Maps link
+    function getGoogleMapsAppLink(lat, lon) {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS) {
+        // Opens the Google Maps app directly on iOS
+        return `comgooglemaps://?q=${lat},${lon}&center=${lat},${lon}&zoom=16`;
+      }
+      // On Android & Desktop, this triggers the Google Maps app if installed
+      return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+    }
 
     const input = document.getElementById('bridge-input');
     const resultArea = document.getElementById('result-area');
 
-    // Automatically search as the user types
     input.addEventListener('input', () => {
-      const query = input.value.trim().toUpperCase();
+      const query = input.value.trim();
       resultArea.innerHTML = '';
 
       if (!query) return;
 
-      // Find exact match (case-insensitive)
-      const match = bridges.find(b => String(b.id).toUpperCase() === query);
+      // Find exact match on Bridge ID
+      const match = bridges.find(b => b.id === query);
 
       if (match) {
-        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${match.lat},${match.lon}`;
-        
+        const mapsUrl = getGoogleMapsAppLink(match.lat, match.lon);
+
         resultArea.innerHTML = `
           <div class="bridge-info">
-            <div class="bridge-id">Bridge #${match.id}</div>
-            ${match.name ? `<div class="bridge-name">${match.name}</div>` : ''}
-            <div class="coords">${match.lat}, ${match.lon}</div>
+            <div class="bridge-id">${match.id}</div>
+            <div class="info-row">
+              <span class="info-label">Feature Crossed</span>
+              <span class="info-value">${match.feature}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Highway</span>
+              <span class="info-value">${match.highway}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Ref Marker / Disp</span>
+              <span class="info-value">${match.marker} / ${match.displacement}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Coordinates</span>
+              <span class="info-value" style="font-family: monospace; font-size: 0.85rem;">${match.lat}, ${match.lon}</span>
+            </div>
           </div>
-          <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="map-btn">
-            Open in Google Maps
+          <a href="${mapsUrl}" class="map-btn">
+            Open in Google Maps App
           </a>
         `;
-      } else {
+      } else if (query.length >= 4) {
         resultArea.innerHTML = `<div class="error-msg">Bridge "${query}" not found</div>`;
       }
     });
