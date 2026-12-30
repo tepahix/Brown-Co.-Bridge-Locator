@@ -120,7 +120,7 @@
     input[type="text"] {
       width: 100%;
       padding: 16px;
-      font-size: 1.15rem; /* Prevents iOS zoom */
+      font-size: 1.15rem;
       background-color: var(--surface-subtle);
       color: var(--text-strong);
       border: 2px solid var(--border);
@@ -222,14 +222,14 @@
     <p class="subtitle">Enter a bridge ID to view details &amp; open Google Maps</p>
 
     <label for="bridge-input">Bridge ID Number</label>
-    <!-- inputmode="numeric" brings up the number pad on phones -->
+    
     <input type="text" id="bridge-input" inputmode="numeric" placeholder="e.g. 230250005407028" autocomplete="off">
 
     <div id="result-area"></div>
   </div>
 
   <script>
-    // Theme setup: saved preference -> OS preference -> light
+    // Themes
     const themeToggle = document.getElementById('theme-toggle');
     const STORAGE_KEY = 'bridge_locator_theme';
 
@@ -251,7 +251,7 @@
       applyTheme(next);
     });
 
-    // PASTE YOUR RAW EXCEL ROWS DIRECTLY BETWEEN THE BACKTICKS (`) BELOW:
+    
     const rawExcelData = `
 230250005407028	PECAN BAYOU SLOUGH NO.1	570	0.937	31.72970784	-98.97666134	US 67
 230250005407030	PECAN BAYOU	570	0.593	31.7320309	-98.97151283	US 67
@@ -380,13 +380,13 @@
 230250263804004	DINNER CREEK	322	0.022	32.07855487	-99.19240095	SH 206
 `;
 
-    // Parse the tab-separated Excel data automatically
+    // Excel Data pareser haha
     const bridges = rawExcelData
       .trim()
       .split(/\r?\n/)
       .map(line => {
         const cols = line.split('\t').map(item => item.trim());
-        if (cols.length < 6) return null; // Skip blank or incomplete lines
+        if (cols.length < 6) return null; 
         return {
           id: cols[0],
           feature: cols[1] || '—',
@@ -399,14 +399,14 @@
       })
       .filter(Boolean);
 
-    // Helper to build the best direct-to-app Google Maps link
+    // Map links for IOS and Android
     function getGoogleMapsAppLink(lat, lon) {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       if (isIOS) {
-        // Opens the Google Maps app directly on iOS
+        
         return `comgooglemaps://?q=${lat},${lon}&center=${lat},${lon}&zoom=16`;
       }
-      // On Android & Desktop, this triggers the Google Maps app if installed
+      
       return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
     }
 
@@ -419,7 +419,7 @@
 
       if (!query) return;
 
-      // Find exact match on Bridge ID
+      
       const match = bridges.find(b => b.id === query);
 
       if (match) {
