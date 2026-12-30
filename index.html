@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,6 +18,9 @@
       --accent: #2563eb;
       --accent-active: #1d4ed8;
       --accent-shadow: rgba(37, 99, 235, 0.25);
+      --apple-bg: #1f2937;
+      --apple-active: #111827;
+      --apple-shadow: rgba(15, 23, 42, 0.22);
       --card-shadow: rgba(0, 0, 0, 0.08);
       --error: #dc2626;
       --toggle-bg: #e2e8f0;
@@ -35,6 +39,9 @@
       --accent: #3b82f6;
       --accent-active: #2563eb;
       --accent-shadow: rgba(59, 130, 246, 0.28);
+      --apple-bg: #334155;
+      --apple-active: #475569;
+      --apple-shadow: rgba(0, 0, 0, 0.35);
       --card-shadow: rgba(0, 0, 0, 0.45);
       --error: #f87171;
       --toggle-bg: #1e293b;
@@ -202,6 +209,16 @@
       background-color: var(--accent-active);
     }
 
+    .apple-btn {
+      margin-top: 12px;
+      background-color: var(--apple-bg);
+      box-shadow: 0 4px 6px var(--apple-shadow);
+    }
+
+    .apple-btn:active {
+      background-color: var(--apple-active);
+    }
+
     .error-msg {
       color: var(--error);
       font-weight: 500;
@@ -219,7 +236,7 @@
         Dark mode
       </button>
     </div>
-    <p class="subtitle">Enter a bridge ID to view details &amp; open Google Maps</p>
+    <p class="subtitle">Enter a bridge ID to view details & open in Maps</p>
 
     <label for="bridge-input">Bridge ID Number</label>
     
@@ -380,7 +397,7 @@
 230250263804004	DINNER CREEK	322	0.022	32.07855487	-99.19240095	SH 206
 `;
 
-    // Excel Data pareser haha
+    // Excel Data parser
     const bridges = rawExcelData
       .trim()
       .split(/\r?\n/)
@@ -399,15 +416,18 @@
       })
       .filter(Boolean);
 
-    // Map links for IOS and Android
+    // Map links for iOS and Android
     function getGoogleMapsAppLink(lat, lon) {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       if (isIOS) {
-        
-        return `comgooglemaps://?q=${lat},${lon}&center=${lat},${lon}&zoom=16`;
+        return `comgooglemaps://?q=${lat},${lon}¢er=${lat},${lon}&zoom=16`;
       }
-      
       return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+    }
+
+    function getAppleMapsPinLink(lat, lon, label) {
+      const encodedLabel = encodeURIComponent(label);
+      return `https://maps.apple.com/?ll=${lat},${lon}&q=${encodedLabel}&z=16`;
     }
 
     const input = document.getElementById('bridge-input');
@@ -419,11 +439,12 @@
 
       if (!query) return;
 
-      
       const match = bridges.find(b => b.id === query);
 
       if (match) {
-        const mapsUrl = getGoogleMapsAppLink(match.lat, match.lon);
+        const googleMapsUrl = getGoogleMapsAppLink(match.lat, match.lon);
+        const pinLabel = `Bridge ${match.id} (${match.feature})`;
+        const appleMapsUrl = getAppleMapsPinLink(match.lat, match.lon, pinLabel);
 
         resultArea.innerHTML = `
           <div class="bridge-info">
@@ -445,8 +466,11 @@
               <span class="info-value" style="font-family: monospace; font-size: 0.85rem;">${match.lat}, ${match.lon}</span>
             </div>
           </div>
-          <a href="${mapsUrl}" class="map-btn">
+          <a href="${googleMapsUrl}" class="map-btn">
             Open in Google Maps App
+          </a>
+          <a href="${appleMapsUrl}" class="map-btn apple-btn">
+            Open in Apple Maps (Dropped Pin)
           </a>
         `;
       } else if (query.length >= 4) {
